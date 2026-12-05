@@ -244,8 +244,8 @@ node tests/e2e/run.mjs
 
 <div align="center">
 
-**Crafted with 👑 by <a href="https://github.com/Nerdy-Prince">Nerdy Prince</a>** · <a href="https://x.com/Nerdy_Prince1">𝕏 @Nerdy_Prince1</a>
-
 ⭐ اگر به کارت آمد، یک ستاره به <a href="https://github.com/Nerdy-Prince/anti-redirect-shield">مخزن</a> بده.
+
+**Crafted with 👑 by <a href="https://github.com/Nerdy-Prince">Nerdy Prince</a>** · <a href="https://x.com/Nerdy_Prince1">𝕏 @Nerdy_Prince1</a>
 
 </div>

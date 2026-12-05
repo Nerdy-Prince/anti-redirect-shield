@@ -10,6 +10,27 @@
   <a href="https://x.com/Nerdy_Prince1"><img alt="X" src="https://img.shields.io/badge/X-%40Nerdy_Prince1-000000?style=flat-square&logo=x&logoColor=white"></a>
 </p>
 
+## English
+
+**Comic Guard** is a professional **anti-redirect, anti-popup and anti-ad** extension for Chrome / Chromium (Manifest V3). It stops click-hijacking, forced redirects, `meta refresh`, forms, advertising pop-ups, server-side redirects and script auto-redirects — and always asks you before a page leaves the site.
+
+- **Approval panel** for every cross-site navigation: *open once · always allow · block*.
+- **Warning interstitial** for redirects that cannot be caught inside the page — it is an extension page, so a site can never win a redirect loop.
+- **Pop-up blocking** with a notice and an “open later” list.
+- **147 static rules** block known ad / tracker / redirector hosts at the network layer.
+- Strict navigation guard by default; allowlist any domain you trust.
+- Lightweight and self-contained: no `eval`, no remote code.
+
+**Install (unpacked):** download the latest **Release**, unzip, open `chrome://extensions`, enable *Developer mode*, click **Load unpacked** and pick the folder.
+
+**Tests:** `node tests/guard.test.js` · `node tests/core-parity.test.js` · `node tests/e2e/run.mjs` (real Chromium).
+
+**Links:** [Repository](https://github.com/Nerdy-Prince/anti-redirect-shield) · [Issues](https://github.com/Nerdy-Prince/anti-redirect-shield/issues) · [Nerdy Prince on GitHub](https://github.com/Nerdy-Prince) · [@Nerdy_Prince1 on X](https://x.com/Nerdy_Prince1)
+
+---
+
+## فارسی
+
 سپر حرفه‌ای **ضد ریدایکت، ضد پاپ‌آپ و ضد تبلیغات** برای Chrome / Chromium — Manifest V3.
 بازنویسی کامل نسخهٔ ۱ با معماری چندلایه، رابط Shadow-DOM، صفحهٔ هشدار اختصاصی، گارد ناوبری سطح‌تب و تست واقعی در Chromium.
 

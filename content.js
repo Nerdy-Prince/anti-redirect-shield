@@ -98,7 +98,8 @@
   .np-brand { display: flex; align-items: center; gap: 7px; font-size: 10.5px; letter-spacing: .3px; color: #ffd98a; margin-bottom: 7px; }
   .np-mark { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 6px; background: linear-gradient(135deg, #a67bff, #5b8cff); color: #fff; font-size: 11px; font-weight: 800; box-shadow: 0 2px 10px rgba(91,140,255,.45); }
   .np-sep { color: #5c6780; } .np-action { color: #b9c6e2; }
-  .np-gh { margin-inline-start: auto; cursor: pointer; color: #a9bde5; font-size: 10px; border: 1px solid #334261; border-radius: 999px; padding: 1px 8px; }
+  .np-links { margin-inline-start: auto; display: inline-flex; gap: 5px; }
+  .np-gh { cursor: pointer; color: #a9bde5; font-size: 10px; border: 1px solid #334261; border-radius: 999px; padding: 1px 8px; }
   .np-gh:hover { color: #fff; border-color: #a67bff; }
   .np-title { font-size: 13.5px; font-weight: 700; margin: 0 0 6px; line-height: 1.45; }
   .np-url { font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: #bcd0ff; background: #0a0e17; border: 1px solid #26304a; border-radius: 8px; padding: 7px 9px; word-break: break-all; max-height: 58px; overflow: hidden; }
@@ -235,11 +236,18 @@
 
     const brand = el('div', 'np-brand');
     brand.innerHTML = '<span class="np-mark">NP</span><span>Nerdy Prince</span><span class="np-sep">//</span><span>Comic Guard</span>';
+    const links = el('span', 'np-links');
     const gh = el('span', 'np-gh');
     gh.textContent = 'GitHub ↗';
     gh.title = 'Nerdy Prince on GitHub';
     gh.addEventListener('click', function () { openUrl('https://github.com/Nerdy-Prince/anti-redirect-shield', true); });
-    brand.appendChild(gh);
+    links.appendChild(gh);
+    const tw = el('span', 'np-gh');
+    tw.textContent = '𝕏 @Nerdy_Prince1';
+    tw.title = '@Nerdy_Prince1 on X';
+    tw.addEventListener('click', function () { openUrl('https://x.com/Nerdy_Prince1', true); });
+    links.appendChild(tw);
+    brand.appendChild(links);
     const title = el('div', 'np-title');
     title.textContent = KIND_TITLE[info.kind] || KIND_TITLE['external-click'];
     const urlBox = el('div', 'np-url');

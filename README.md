@@ -7,6 +7,7 @@
   <img alt="Manifest" src="https://img.shields.io/badge/Manifest-V3-9b6bff?style=flat-square">
   <img alt="Version" src="https://img.shields.io/badge/version-2.1.0-57d999?style=flat-square">
   <a href="https://github.com/Nerdy-Prince"><img alt="Author" src="https://img.shields.io/badge/by-Nerdy%20Prince-ffcf6b?style=flat-square"></a>
+  <a href="https://x.com/Nerdy_Prince1"><img alt="X" src="https://img.shields.io/badge/X-%40Nerdy_Prince1-000000?style=flat-square&logo=x&logoColor=white"></a>
 </p>
 
 سپر حرفه‌ای **ضد ریدایکت، ضد پاپ‌آپ و ضد تبلیغات** برای Chrome / Chromium — Manifest V3.
@@ -15,7 +16,7 @@
 > هیچ ریدایرکتی دیگر بدون اجازهٔ تو اتفاق نمی‌افتد. کلیک روی لینک بیرونی، متا‌رفرش، فرم،
 > پاپ‌آپ تبلیغاتی و حتی ریدایرکت‌های خودکارِ اسکریپتی یا سرور متوقف می‌شوند و از تو پرسیده می‌شود.
 
-**ساختهٔ [Nerdy Prince](https://github.com/Nerdy-Prince)** · **مخزن: [anti-redirect-shield](https://github.com/Nerdy-Prince/anti-redirect-shield)** · **گزارش مشکل: [Issues](https://github.com/Nerdy-Prince/anti-redirect-shield/issues)**
+**ساختهٔ [Nerdy Prince](https://github.com/Nerdy-Prince)** · **X: [@Nerdy_Prince1](https://x.com/Nerdy_Prince1)** · **مخزن: [anti-redirect-shield](https://github.com/Nerdy-Prince/anti-redirect-shield)** · **گزارش مشکل: [Issues](https://github.com/Nerdy-Prince/anti-redirect-shield/issues)**
 
 ---
 
@@ -222,7 +223,7 @@ node tests/e2e/run.mjs
 
 <div align="center">
 
-**Crafted with 👑 by <a href="https://github.com/Nerdy-Prince">Nerdy Prince</a>**
+**Crafted with 👑 by <a href="https://github.com/Nerdy-Prince">Nerdy Prince</a>** · <a href="https://x.com/Nerdy_Prince1">𝕏 @Nerdy_Prince1</a>
 
 ⭐ اگر به کارت آمد، یک ستاره به <a href="https://github.com/Nerdy-Prince/anti-redirect-shield">مخزن</a> بده.
 

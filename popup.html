@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comic Guard</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-glow"></div>
+    <img class="brand-mark" src="icons/icon128.png" alt="Nerdy Prince">
+    <div class="hero-text">
+      <div class="eyebrow">NERDY PRINCE <span>//</span> COMIC GUARD</div>
+      <h1>کامیک گارد <small>v2</small></h1>
+      <p>سپر ضد ریدایکت و تبلیغات</p>
+    </div>
+    <button id="statusPill" class="status-pill" type="button" title="روشن / خاموش">
+      <i></i><b>فعال</b>
+    </button>
+  </header>
+
+  <main>
+    <section class="panel panel-master">
+      <label class="toggle-row" for="enabled">
+        <span class="toggle-icon">🛡️</span>
+        <span class="toggle-copy">
+          <strong>محافظ کل سیستم</strong>
+          <small>همهٔ لایه‌های دفاعی فعال شوند</small>
+        </span>
+        <input type="checkbox" id="enabled" class="switch">
+      </label>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <span class="section-icon">👑</span>
+        <h2>لایه‌های دفاعی</h2>
+        <span class="section-tag">PRO</span>
+      </div>
+
+      <label class="toggle-row featured" for="askBeforeRedirect">
+        <span class="toggle-icon">❓</span>
+        <span class="toggle-copy"><strong>بپرس قبل از ریدایکت</strong><small>هر خروج، اول از تو اجازه می‌گیرد</small></span>
+        <input type="checkbox" id="askBeforeRedirect" class="switch">
+      </label>
+
+      <label class="toggle-row" for="guardExternalClicks">
+        <span class="toggle-icon">↗️</span>
+        <span class="toggle-copy"><strong>محافظ کلیک خارجی</strong><small>کلیک روی لینک بیرونی متوقف و پرسیده می‌شود</small></span>
+        <input type="checkbox" id="guardExternalClicks" class="switch">
+      </label>
+
+      <label class="toggle-row" for="blockPopups">
+        <span class="toggle-icon">🚫</span>
+        <span class="toggle-copy"><strong>مسدودسازی پاپ‌آپ</strong><small>پنجره‌های تبلیغاتی سد می‌شوند</small></span>
+        <input type="checkbox" id="blockPopups" class="switch">
+      </label>
+
+      <label class="toggle-row" for="guardMetaRefresh">
+        <span class="toggle-icon">⏱️</span>
+        <span class="toggle-copy"><strong>گارد Meta Refresh</strong><small>جابه‌جایی خودکار صفحه متوقف می‌شود</small></span>
+        <input type="checkbox" id="guardMetaRefresh" class="switch">
+      </label>
+
+      <label class="toggle-row" for="guardForms">
+        <span class="toggle-icon">📮</span>
+        <span class="toggle-copy"><strong>گارد فرم‌ها</strong><small>ارسال فرم به دامنهٔ دیگر سد می‌شود</small></span>
+        <input type="checkbox" id="guardForms" class="switch">
+      </label>
+
+      <label class="toggle-row" for="guardOverlays">
+        <span class="toggle-icon">🖱️</span>
+        <span class="toggle-copy"><strong>ضد کلیک‌ربایی</strong><small>اورلی‌های تبلیغاتی تمام‌صفحه خنثی می‌شوند</small></span>
+        <input type="checkbox" id="guardOverlays" class="switch">
+      </label>
+
+      <label class="toggle-row" for="unwrapRedirectParams">
+        <span class="toggle-icon">🔗</span>
+        <span class="toggle-copy"><strong>بازکردن لینک واسطه</strong><small>لینک‌های <code>?url=</code> به مقصد مستقیم تبدیل می‌شوند</small></span>
+        <input type="checkbox" id="unwrapRedirectParams" class="switch">
+      </label>
+
+      <label class="toggle-row" for="cosmetics">
+        <span class="toggle-icon">🧹</span>
+        <span class="toggle-copy"><strong>پاکسازی تبلیغات</strong><small>حذف بنر و آی‌فریم تبلیغاتی</small></span>
+        <input type="checkbox" id="cosmetics" class="switch">
+      </label>
+
+      <label class="toggle-row" for="guardNavigation">
+        <span class="toggle-icon">🧭</span>
+        <span class="toggle-copy"><strong>گارد ناوبری سطح‌تب</strong><small>ریدایرکت‌های خودکارِ اسکریپتی و سرور را برمی‌گرداند</small></span>
+        <input type="checkbox" id="guardNavigation" class="switch">
+      </label>
+
+      <div class="select-row">
+        <span class="toggle-icon">🎚️</span>
+        <span class="toggle-copy"><strong>حالت گارد ناوبری</strong><small>سخت‌گیری در برابر ریدایرکت‌ها</small></span>
+        <select id="navGuardMode">
+          <option value="all">همهٔ ریدایرکت‌ها (پیشنهادی)</option>
+          <option value="ad">فقط تبلیغات شناخته‌شده</option>
+          <option value="off">خاموش</option>
+        </select>
+      </div>
+
+      <label class="toggle-row subtle" for="allowWhitelistedPopups">
+        <span class="toggle-icon">⚙️</span>
+        <span class="toggle-copy"><strong>پاپ‌آپ دامنه‌های مجاز</strong><small>پیشرفته · فقط برای دامنه‌های لیست مجاز</small></span>
+        <input type="checkbox" id="allowWhitelistedPopups" class="switch">
+      </label>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <span class="section-icon">📜</span>
+        <h2>دامنه‌ها</h2>
+      </div>
+      <p class="hint">دامنه‌های مجاز: ریدایکت به آن‌ها بدون پرسش انجام می‌شود (یک در هر خط).</p>
+      <textarea id="allowlist" rows="2" dir="ltr" spellcheck="false" placeholder="mirror.example.org"></textarea>
+      <div id="allowChips" class="chips"></div>
+      <p class="hint hint-spaced">دامنه‌های مسدود: هیچ درخواستی به آن‌ها نمی‌رسد.</p>
+      <textarea id="blocklist" rows="2" dir="ltr" spellcheck="false" placeholder="ads.example.net"></textarea>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <span class="section-icon">📊</span>
+        <h2>گزارش عملکرد</h2>
+      </div>
+      <div class="stats">
+        <div><span id="statRedirects">0</span><small>ریدایکت</small></div>
+        <div><span id="statPopups">0</span><small>پاپ‌آپ</small></div>
+        <div><span id="statLinks">0</span><small>لینک</small></div>
+        <div><span id="statMeta">0</span><small>متا</small></div>
+        <div><span id="statForms">0</span><small>فرم</small></div>
+        <div><span id="statOverlays">0</span><small>اورلی</small></div>
+      </div>
+      <div class="actions">
+        <button id="testBtn" type="button" class="btn btn-primary">🧪 تست سپر</button>
+        <button id="resetBtn" type="button" class="btn">♻️ پاک‌کردن آمار</button>
+      </div>
+      <p id="testResult" class="test-result" aria-live="polite"></p>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <span class="section-icon">🗂️</span>
+        <h2>آخرین موارد مسدودشده</h2>
+        <button id="clearLogBtn" type="button" class="mini">پاک‌کردن</button>
+      </div>
+      <div id="blockedLog" class="log"></div>
+    </section>
+
+    <section class="panel panel-compact">
+      <div class="actions">
+        <button id="exportBtn" type="button" class="btn">⬇️ برون‌ریزی</button>
+        <button id="importBtn" type="button" class="btn">⬆️ واردکردن</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="brand-links">
+      <a href="https://github.com/Nerdy-Prince" target="_blank" rel="noopener">👤 Nerdy Prince</a>
+      <a href="https://github.com/Nerdy-Prince/anti-redirect-shield" target="_blank" rel="noopener">📦 مخزن</a>
+      <a href="https://github.com/Nerdy-Prince/anti-redirect-shield/issues" target="_blank" rel="noopener">🐞 گزارش مشکل</a>
+    </div>
+    <div class="credit"><span class="crown">👑</span> Crafted by <a href="https://github.com/Nerdy-Prince" target="_blank" rel="noopener">Nerdy Prince</a> · برای اعمال کامل، صفحه را ریلود کن</div>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

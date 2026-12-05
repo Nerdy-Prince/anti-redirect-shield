@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comic Guard — ریدایرکت مسدود شد</title>
+  <style>
+    :root { --gold:#ffd98a; --violet:#a67bff; --blue:#5b8cff; --danger:#ff5c7a; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: grid; place-items: center; min-height: 100vh; padding: 24px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; direction: rtl; color: #eef2fb;
+      background:
+        radial-gradient(60% 60% at 90% 0%, rgba(255,92,122,.20), transparent 60%),
+        radial-gradient(70% 70% at 0% 0%, rgba(166,123,255,.20), transparent 55%),
+        radial-gradient(80% 80% at 50% 120%, rgba(91,140,255,.18), transparent 60%),
+        #0b0f17;
+    }
+    .card {
+      width: min(560px, 100%); position: relative; overflow: hidden;
+      background: linear-gradient(160deg, rgba(23,29,42,.98), rgba(11,15,23,.98));
+      border: 1px solid rgba(126,155,226,.34); border-radius: 20px;
+      padding: 26px 26px 22px; box-shadow: 0 30px 80px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.05);
+      animation: pop .3s cubic-bezier(.2,.9,.3,1.2) both;
+    }
+    @keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+    .card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--danger), var(--violet) 50%, var(--blue)); }
+    .brand { display: flex; align-items: center; gap: 9px; color: var(--gold); font-size: 12px; letter-spacing: .4px; }
+    .mark { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, var(--violet), var(--blue)); color: #fff; font-weight: 800; font-size: 14px; box-shadow: 0 4px 16px rgba(91,140,255,.5); }
+    .sep { color: #5c6780; }
+    h1 { margin: 16px 0 6px; font-size: 22px; }
+    h1 .icon { color: var(--danger); }
+    p.lead { margin: 0 0 16px; color: #aab6d0; font-size: 13px; line-height: 1.7; }
+    .field { margin-bottom: 10px; }
+    .field .label { font-size: 10.5px; color: #8f9cb5; margin-bottom: 4px; }
+    .box { font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color: #bcd0ff; background: #0a0e17; border: 1px solid #26304a; border-radius: 10px; padding: 9px 11px; word-break: break-all; }
+    .row { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+    button { flex: 1; min-width: 140px; border-radius: 11px; padding: 12px 10px; font: 600 13px system-ui; cursor: pointer; border: 1px solid transparent; color: #fff; transition: transform .12s ease, filter .12s ease; }
+    button:hover { transform: translateY(-1px); filter: brightness(1.12); }
+    button:active { transform: none; }
+    .open { background: linear-gradient(135deg, var(--violet), var(--blue)); box-shadow: 0 8px 22px rgba(91,140,255,.35); }
+    .always { background: #1d2942; color: #cfe0ff; border-color: #3a5282; }
+    .back { background: #2a1b25; color: #ffb3c1; border-color: #5a2c3c; }
+    .reason { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #ffb3c1; background: #2a1b25; border: 1px solid #5a2c3c; border-radius: 999px; padding: 3px 12px; margin-top: 10px; }
+    .foot { margin-top: 18px; font-size: 10.5px; color: #6f7b96; text-align: center; }
+    .foot strong { color: #c9b6ff; }
+    .foot a { color: #b9a6ff; text-decoration: none; }
+    .foot a:hover { color: #fff; text-decoration: underline; }
+    .host { color: #ffd98a; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand"><span class="mark">NP</span><span>Nerdy Prince</span><span class="sep">//</span><span>Comic Guard</span></div>
+    <h1><span class="icon">⛔</span> ریدایرکت مسدود شد</h1>
+    <p class="lead">سایت تلاش کرد تو را بدون اجازه به یک مقصد <span id="kindText">دیگر</span> بفرستد. تصمیم با توست.</p>
+
+    <div class="field">
+      <div class="label">مقصد مسدود‌شده</div>
+      <div class="box" id="toBox">—</div>
+    </div>
+    <div class="field">
+      <div class="label">از طرف</div>
+      <div class="box" id="fromBox">—</div>
+    </div>
+    <div class="reason" id="reasonPill" hidden></div>
+
+    <div class="row">
+      <button class="open" id="openBtn" type="button">باز کن (یک‌بار)</button>
+      <button class="always" id="alwaysBtn" type="button">همیشه اجازه بده</button>
+      <button class="back" id="backBtn" type="button">بازگشت به صفحهٔ قبل</button>
+    </div>
+
+    <div class="foot"><span class="host" id="hostText"></span> · Crafted with 👑 by <a href="https://github.com/Nerdy-Prince" target="_blank" rel="noopener">Nerdy Prince</a> · <a href="https://github.com/Nerdy-Prince/anti-redirect-shield" target="_blank" rel="noopener">GitHub</a></div>
+  </div>
+
+  <script src="blocked.js"></script>
+</body>
+</html>

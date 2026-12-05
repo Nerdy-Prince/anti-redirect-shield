@@ -1,0 +1,21 @@
+# Dependencies (test tooling only)
+node_modules/
+package-lock.json
+
+# Logs
+*.log
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Chrome-generated artifact when the unpacked extension is loaded
+_metadata/
+
+# Packed extensions
+*.crx
+*.pem
+*.zip

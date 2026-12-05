@@ -1,0 +1,60 @@
+{
+  "manifest_version": 3,
+  "name": "Comic Guard — Anti-Redirect Shield",
+  "short_name": "Comic Guard",
+  "version": "2.1.0",
+  "description": "Professional anti-redirect, anti-popup and ad shield by Nerdy Prince. Intercepts click-hijacking, forced redirects, meta refresh and advertising pop-ups before they run, and asks before any navigation leaves the site.",
+  "author": "Nerdy Prince (https://github.com/Nerdy-Prince)",
+  "homepage_url": "https://github.com/Nerdy-Prince/anti-redirect-shield",
+  "minimum_chrome_version": "111",
+  "permissions": [
+    "declarativeNetRequest",
+    "storage",
+    "tabs",
+    "webNavigation"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "service_worker.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Comic Guard — Anti-Redirect Shield",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["guard-core.js", "injected.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["guard-core.isolated.js", "content.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "ad_resources",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  }
+}

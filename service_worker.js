@@ -21,12 +21,19 @@ const DEFAULTS = {
   guardOverlays: true,
   cosmetics: true,
   guardNavigation: true,
-  navGuardMode: 'all',           // 'ad' | 'all' | 'off'
+  navGuardMode: 'ad',            // 'ad' (recommended) | 'all' (strict) | 'off'
   allowSameOrigin: true,
+  allowSameSite: true,
   allowlist: [],
   customBlocklist: [],
-  countdownSeconds: 12
+  countdownSeconds: 12,
+  schemaVersion: 3
 };
+
+// v3: the tab-level guard became precise. Users upgrading from v2 carry
+// `navGuardMode: "all"`, which used to block every cross-site hop (including
+// robot-check and OAuth redirects). Move them to the safe default once.
+const SCHEMA_VERSION = 3;
 
 const DEFAULT_STATS = { redirects: 0, popups: 0, links: 0, meta: 0, forms: 0, overlays: 0, prompts: 0 };
 
@@ -84,19 +91,21 @@ function statKeyFor(kind) {
   }
 }
 
-function hostMatchesAny(host, rules) {
-  const c = C();
-  if (!c || !Array.isArray(rules)) return false;
-  for (let i = 0; i < rules.length; i++) if (c.hostMatches(host, rules[i])) return true;
-  return false;
-}
-
 /* -------------------------------------------------------------------- *
  * Persistence
  * -------------------------------------------------------------------- */
 async function loadState() {
   const result = await chrome.storage.local.get({ settings: DEFAULTS, stats: DEFAULT_STATS, blockedLog: [] });
-  settings = Object.assign({}, DEFAULTS, result.settings || {});
+  const stored = result.settings || {};
+  settings = Object.assign({}, DEFAULTS, stored);
+  if ((Number(stored.schemaVersion) || 0) < SCHEMA_VERSION) {
+    // v3 rebalanced the guard. The v2 default ("all") blocked every cross-site
+    // hop, including legitimate robot-check / OAuth redirects; reset once so an
+    // upgrade stops doing that. Users who want strictness can re-select it.
+    settings.navGuardMode = DEFAULTS.navGuardMode;
+    settings.schemaVersion = SCHEMA_VERSION;
+    await chrome.storage.local.set({ settings: settings }).catch(function () {});
+  }
   settings.allowlist = cleanDomainList(settings.allowlist);
   settings.customBlocklist = cleanDomainList(settings.customBlocklist);
   stats = Object.assign({}, DEFAULT_STATS, result.stats || {});
@@ -200,10 +209,6 @@ async function broadcastSettings() {
 /* -------------------------------------------------------------------- *
  * Navigation guard
  * -------------------------------------------------------------------- */
-function isAllowlistedHost(host) {
-  return hostMatchesAny(host, settings.allowlist);
-}
-
 function handleCommitted(details) {
   if (details.frameId !== 0) return;
   const tabId = details.tabId;
@@ -218,44 +223,24 @@ function handleCommitted(details) {
     return;
   }
 
-  // User-approved hop?
+  // User-approved hop (an approved click / interstitial "Open" button)?
   const appr = approvals.get(tabId);
-  if (appr && appr.url === url && Date.now() < appr.until) {
-    approvals.delete(tabId);
-    tabState.set(tabId, Object.assign({}, st, { lastGood: url }));
-    return;
-  }
-
-  if (settings.enabled === false || settings.guardNavigation === false || settings.navGuardMode === 'off') {
-    tabState.set(tabId, Object.assign({}, st, { lastGood: url }));
-    return;
-  }
+  const approved = Boolean(appr && appr.url === url && Date.now() < appr.until);
+  if (approved) approvals.delete(tabId);
 
   const c = C();
-  const host = c ? c.hostOf(url) : '';
-  if (isAllowlistedHost(host)) {
-    tabState.set(tabId, Object.assign({}, st, { lastGood: url }));
-    return;
-  }
+  const d = c ? c.classifyNavigation({
+    fromUrl: prev || '',
+    toUrl: url,
+    transitionType: details.transitionType,
+    transitionQualifiers: details.transitionQualifiers,
+    approved: approved,
+    isNewTab: !prev || !/^https?:/i.test(prev),
+    gestureAgeMs: -1
+  }, settings) : { action: 'allow' };
 
-  const isAd = Boolean(c && (c.isKnownAdHost(host) || c.isKnownRedirector(host)));
-  const prevHost = prev && c ? c.hostOf(prev) : '';
-  const crossSite = Boolean(prev && prevHost && prevHost !== host);
-  let suspicious = isAd;
-
-  if (!suspicious && settings.navGuardMode === 'all' && prev && /^https?:/i.test(prev) && crossSite) {
-    const qualifiers = details.transitionQualifiers || [];
-    const type = details.transitionType;
-    const userInitiated = type === 'typed' || type === 'auto_bookmark' || type === 'start_page' ||
-      type === 'reload' || type === 'form_submit' || qualifiers.indexOf('forward_back') !== -1;
-    // In strict mode every cross-site hop that the user did not explicitly
-    // start (typed / bookmark / reload / back-forward) is suspicious, whether
-    // it came from a click-hijack, a script or a server redirect.
-    if (!userInitiated) suspicious = true;
-  }
-
-  if (suspicious && prev && /^https?:/i.test(prev) && crossSite) {
-    blockNavigation(tabId, url, prev, isAd);
+  if (d.action === 'block') {
+    blockNavigation(tabId, url, prev, d.reason === 'known-ad' || d.reason === 'blocklist');
     return;
   }
 

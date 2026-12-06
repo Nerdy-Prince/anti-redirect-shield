@@ -29,11 +29,20 @@
     unwrapRedirectParams: true,
     guardMetaRefresh: true,
     guardForms: true,
-    cosmetic: true,
+    cosmetics: true,
     allowSameOrigin: true,
+    allowSameSite: true,
     allowlist: [],
     customBlocklist: []
   };
+
+  /** Chrome's activation flag: true while a trusted gesture is in flight. */
+  function userActivated() {
+    try {
+      if (navigator.userActivation) return navigator.userActivation.isActive === true;
+    } catch (e) { /* ignore */ }
+    return false;
+  }
 
   let cfg = Object.assign({}, DEFAULTS);
   let nonce = '';
@@ -117,13 +126,18 @@
       writable: true,
       value: function open(url, name, features) {
         const target = (url == null || url === '') ? 'about:blank' : String(url);
-        if (!C.isPopupAllowed(target, cfg, location.href)) {
+        const d = C.classifyPopup(target, cfg, location.href, {
+          userActivated: userActivated(),
+          fromTopFrame: window === window.top
+        });
+        if (d.action === 'block') {
           const u = C.toURL(target, location.href);
           const host = u ? u.hostname : '';
           notify('blocked-popup', {
-            url: target,
+            url: d.url || target,
             name: String(name == null ? '' : name),
-            ad: C.isKnownAdHost(host) || C.isKnownRedirector(host),
+            ad: d.reason === 'known-ad' || C.isKnownAdHost(host) || C.isKnownRedirector(host),
+            reason: d.reason,
             topFrame: window === window.top
           });
           return makeFakeWindow(target);
@@ -337,11 +351,11 @@
       }
     }
 
-    // Convert cross-origin blank targets to same-tab so a click is never a
-    // silent pop-up; the click interceptor will still be able to prompt.
+    // Convert genuinely cross-site blank targets to same-tab so a click is never
+    // a silent pop-up; same-site windows (e.g. docs.example.com) are left alone.
     if (cfg.blockPopups !== false && el.getAttribute('target') === '_blank') {
       const u = C.toURL(el.getAttribute('href') || '', location.href);
-      if (C.isHttpURL(u) && C.toURL(location.href) && u.origin !== location.origin) {
+      if (C.isHttpURL(u) && C.toURL(location.href) && !C.sameSite(u.hostname, location.hostname)) {
         el.setAttribute('target', '_self');
       }
     }

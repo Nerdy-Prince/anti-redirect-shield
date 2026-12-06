@@ -51,7 +51,9 @@ const START_PAGE = `<!doctype html>
     <a id="blanklink" target="_blank" href="#">blank external</a>
   </p>
   <p>
-    <button id="popbtn" type="button">open popup</button>
+    <button id="popbtn" type="button">open ad popup</button>
+    <button id="samepopbtn" type="button">open same-site popup</button>
+    <button id="gesturepopbtn" type="button">open cross-site popup</button>
     <button id="navbtn" type="button">location.href</button>
     <button id="assignbtn" type="button">location.assign</button>
     <button id="formbtn" type="button">submit form</button>
@@ -59,13 +61,17 @@ const START_PAGE = `<!doctype html>
   </p>
   <script>
     var EXTERNAL = 'http://localhost:${PORT}/final.html?marker=click';
-    var POPUP = 'http://localhost:${PORT}/ad.html?marker=popup';
+    var POPUP = 'http://doubleclick.net:${PORT}/ad.html?marker=popup';
+    var SAMEPOPUP = 'http://127.0.0.1:${PORT}/final.html?marker=popup-same';
+    var GESTUREPOPUP = 'http://localhost:${PORT}/final.html?marker=popup-gesture';
     document.getElementById('origin').textContent = location.origin;
     window.__origin = location.origin;
     document.getElementById('extlink').setAttribute('href', EXTERNAL);
     document.getElementById('wrapperlink').setAttribute('href', 'https://adf.ly/1?url=' + encodeURIComponent('http://localhost:${PORT}/final.html?marker=wrapped'));
     document.getElementById('blanklink').setAttribute('href', 'http://localhost:${PORT}/final.html?marker=blank');
     document.getElementById('popbtn').addEventListener('click', function(){ window.__popupHandle = window.open(POPUP, '_blank'); });
+    document.getElementById('samepopbtn').addEventListener('click', function(){ window.__popupHandle = window.open(SAMEPOPUP, '_blank'); });
+    document.getElementById('gesturepopbtn').addEventListener('click', function(){ window.__popupHandle = window.open(GESTUREPOPUP, '_blank'); });
     document.getElementById('navbtn').addEventListener('click', function(){ location.href = EXTERNAL; });
     document.getElementById('assignbtn').addEventListener('click', function(){ location.assign(EXTERNAL); });
     document.getElementById('formbtn').addEventListener('click', function(){ var f=document.createElement('form'); f.method='get'; f.action=EXTERNAL; document.body.appendChild(f); f.submit(); });

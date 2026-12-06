@@ -53,7 +53,7 @@ function collectSettings() {
 function render() {
   const s = state.settings || {};
   TOGGLE_IDS.forEach(function (id) { const el = $(id); if (el) el.checked = Boolean(s[id]); });
-  $('navGuardMode').value = s.navGuardMode || 'all';
+  $('navGuardMode').value = s.navGuardMode || 'ad';
   $('allowlist').value = Array.isArray(s.allowlist) ? s.allowlist.join('\n') : '';
   $('blocklist').value = Array.isArray(s.customBlocklist) ? s.customBlocklist.join('\n') : '';
 

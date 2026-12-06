@@ -4,6 +4,54 @@ All notable changes to **Nerdy Prince · Comic Guard** are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [3.0.0] — 2026-12-06
+
+The precision release. v2 was strict but blind: it blocked *every* pop-up and
+*every* cross-site hop, which broke legitimate flows while autonomous ad pop-ups
+and ad hosts still slipped through. v3 attaches every decision to a concrete
+signal.
+
+### Changed
+- **Pop-up policy rewritten.** A window is blocked only when it targets a known
+  ad/tracker/redirector host or is opened with **no user gesture**. Same-origin
+  and same-site windows, auth/checkout hosts and genuine gesture-driven windows
+  now open normally — this fixes the GitHub profile-editor false positive.
+- **Navigation guard defaults to `ad` ("known ads only")** instead of `all`.
+  Robot-check, OAuth and other legitimate server redirects are no longer bounced.
+  A stricter `all` mode remains and now spares typed / bookmarked / reloaded /
+  back-forward navigations, same-site hops and recently-clicked pages.
+- **Settings migration:** upgrading from v2 resets the old `all` default to `ad`
+  once, so an upgrade stops over-blocking.
+- **Redirect unwrapping is conservative.** Only known ad-gateways or URLs whose
+  path literally says `redirect/out/go/...` are unwrapped, so an OAuth
+  `redirect_uri` is never rewritten to the callback URL.
+- **Link hardening** compares *sites* (eTLD+1), not origins, so going from
+  `example.com` to `cdn.example.com` is no longer treated as leaving the site.
+- **Click-jacking guard** now only fires on transparent, high-z, full-screen
+  layers and never inside a real `dialog`/`role="dialog"` modal — no more
+  blocking legitimate modal backdrops.
+- **Cosmetic cleanup** is limited to ad-specific selectors (no generic
+  `modal`/`popup`/`interstitial` classes that could remove real UI).
+
+### Added
+- **Broadened ad/tracker host list** and a dedicated `KNOWN_SHORTENERS` list.
+  Plain shorteners (`t.co`, `bit.ly`, ...) are no longer blocked; only monetised
+  ad gateways are.
+- **YouTube ad handling:** static DNR rules for `youtube.com/pagead`,
+  `api/stats/ads`, `get_midroll_info`, `ptracking`, `adformat=` video segments
+  and ad SDKs; plus in-player overlay cleanup and skip-button clicks.
+- **New unit tests** for pop-up classification, the navigation guard, same-site
+  grouping and the OAuth `redirect_uri` guard (27 total).
+- **New end-to-end checks** for same-site / gesture pop-ups, automatic pop-up
+  blocking, the `redirect_uri` guard, and the default mode letting a legitimate
+  server redirect through (44 total).
+- `decodeRedirect` and `classifyPopup` now return precise reasons.
+
+### Fixed
+- `yandex.ru/ads` in the host list normalized to `yandex.ru` and wrongly
+  classified the entire Yandex portal as an ad host — removed.
+- The `?url=` unwrapper could rewrite OAuth login links to their callback.
+
 ## [2.1.0] — 2026-12-05
 
 ### Added

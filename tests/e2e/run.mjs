@@ -13,12 +13,18 @@ import path from 'node:path';
 import fs from 'node:fs';
 
 const require = createRequire(import.meta.url);
-const PW_MODULE = process.env.PW_MODULE || '/tmp/opencode/cg-tools/node_modules/playwright';
-let chromium;
-try {
-  ({ chromium } = require(PW_MODULE));
-} catch (e) {
-  console.error('Could not load Playwright from ' + PW_MODULE + '\n' + e.message);
+const PW_CANDIDATES = [
+  process.env.PW_MODULE,
+  '/tmp/opencode/cg-tools/node_modules/playwright',
+  '/tmp/opencode/cg-tools/node_modules/playwright-core'
+].filter(Boolean);
+let chromium = null;
+let lastErr = null;
+for (const candidate of PW_CANDIDATES) {
+  try { ({ chromium } = require(candidate)); break; } catch (e) { lastErr = e; }
+}
+if (!chromium) {
+  console.error('Could not load Playwright.\nTried:\n  ' + PW_CANDIDATES.join('\n  ') + '\n' + (lastErr && lastErr.message));
   process.exit(2);
 }
 
@@ -54,8 +60,7 @@ if (!(await waitForServer())) {
 
 /* ---- browser ---- */
 fs.rmSync(PROFILE, { recursive: true, force: true });
-const context = await chromium.launchPersistentContext(PROFILE, {
-  channel: 'chromium',
+const launchOptions = {
   headless: true,
   args: [
     '--no-sandbox',
@@ -66,7 +71,10 @@ const context = await chromium.launchPersistentContext(PROFILE, {
     `--load-extension=${EXT}`,
     '--host-resolver-rules=MAP doubleclick.net 127.0.0.1,MAP ads.example.net 127.0.0.1'
   ]
-});
+};
+if (process.env.CG_CHROME) launchOptions.executablePath = process.env.CG_CHROME;
+else launchOptions.channel = process.env.CG_CHANNEL || 'chromium';
+const context = await chromium.launchPersistentContext(PROFILE, launchOptions);
 
 let sw = context.serviceWorkers()[0];
 if (!sw) {
@@ -146,6 +154,18 @@ console.log('\n5) redirect wrapper (?url=) is unwrapped and asked');
   await p.close();
 }
 
+console.log('\n5b) an OAuth redirect_uri is never mistaken for a wrapper');
+{
+  const p = await newStartPage();
+  const info = await p.evaluate(() => {
+    const C = window.ComicGuardCore;
+    const oauth = 'https://accounts.google.com/o/oauth2/auth?redirect_uri=' + encodeURIComponent('https://app.example.com/callback');
+    return { decoded: C.decodeRedirect(oauth, location.href), cls: C.classifyTarget(oauth, {}, location.href).action };
+  });
+  check('redirect_uri is not unwrapped', info.decoded === null, JSON.stringify(info));
+  await p.close();
+}
+
 console.log('\n6) advertising pop-up is blocked with a notice');
 {
   const p = await newStartPage();
@@ -156,6 +176,38 @@ console.log('\n6) advertising pop-up is blocked with a notice');
   const toast = await p.locator('.np-toast').first().isVisible().catch(() => false);
   check('window.open created no new tab', after === before, `before=${before} after=${after}`);
   check('a notice toast is shown', toast);
+  await p.close();
+}
+
+console.log('\n6b) same-site pop-up is allowed (GitHub profile-editor case)');
+{
+  const p = await newStartPage();
+  const before = context.pages().length;
+  await p.click('#samepopbtn');
+  await p.waitForEvent('page', { timeout: 4000 }).catch(() => {});
+  await sleep(400);
+  check('same-site pop-up opened a new tab', context.pages().length > before, `before=${before} after=${context.pages().length}`);
+  await p.close();
+}
+
+console.log('\n6c) gesture-driven cross-site pop-up is allowed');
+{
+  const p = await newStartPage();
+  const before = context.pages().length;
+  await p.click('#gesturepopbtn');
+  await p.waitForEvent('page', { timeout: 4000 }).catch(() => {});
+  await sleep(400);
+  check('approved cross-site pop-up opened a new tab', context.pages().length > before, `before=${before} after=${context.pages().length}`);
+  await p.close();
+}
+
+console.log('\n6d) automatic (no-gesture) cross-site pop-up is blocked');
+{
+  const p = await newStartPage();
+  const before = context.pages().length;
+  await p.evaluate(() => { window.open('http://evil.example.net/pop', '_blank'); }).catch(() => {});
+  await sleep(600);
+  check('automatic pop-up opened no tab', context.pages().length === before, `before=${before} after=${context.pages().length}`);
   await p.close();
 }
 
@@ -217,6 +269,17 @@ console.log('\n11) service worker state & DNR');
   check('blocked log has entries', (state.blockedLog || []).length > 0, JSON.stringify((state.blockedLog || []).slice(0, 2)));
 }
 
+console.log('\n11b) default mode lets a legitimate cross-site redirect through');
+{
+  const st = await getState();
+  check('default navigation mode is the precise "ad" mode', st.settings.navGuardMode === 'ad', String(st.settings.navGuardMode));
+  const p = await newStartPage();
+  await p.evaluate(() => { location.href = 'http://127.0.0.1:8799/redirect302'; }).catch(() => {});
+  await p.waitForURL(/marker=server302/, { timeout: 6000 }).catch(() => {});
+  check('legit robot-check style redirect is not bounced', /marker=server302/.test(p.url()), p.url());
+  await p.close();
+}
+
 console.log('\n12) programmatic redirects are intercepted in strict mode');
 {
   await send({ type: 'set-settings', settings: Object.assign({}, (await getState()).settings, { navGuardMode: 'all' }) });
@@ -243,6 +306,33 @@ console.log('\n13) declarativeNetRequest blocks ad resources');
   });
   check('ad XHR is blocked at the network layer', dnr === 'blocked', dnr);
   await p.close();
+
+  // Rule-level check (HSTS forces HTTPS on youtube/googlevideo hosts, so a
+  // network fetch would not be a fair test there).
+  const matches = await swEval(async () => {
+    const probe = (url) => new Promise((resolve) => {
+      let done = false;
+      const finish = (v) => { if (!done) { done = true; resolve(v); } };
+      try {
+        chrome.declarativeNetRequest.testMatchOutcome({ url: url, type: 'xmlhttprequest', method: 'get' }, (r) => {
+          finish(Boolean(r && r.matchedRules && r.matchedRules.length));
+        });
+      } catch (e) { finish('error:' + (e && e.message)); }
+      setTimeout(() => finish('timeout'), 2000);
+    });
+    return {
+      pagead: await probe('https://www.youtube.com/pagead/x'),
+      stats: await probe('https://www.youtube.com/api/stats/ads?x=1'),
+      adSeg: await probe('https://rr1.googlevideo.com/videoplayback?foo=1&adformat=1'),
+      plainSeg: await probe('https://rr1.googlevideo.com/videoplayback?foo=1'),
+      normal: await probe('https://example.com/')
+    };
+  });
+  check('YouTube pagead matches a blocking rule', matches.pagead === true, JSON.stringify(matches));
+  check('YouTube ad-stats matches a blocking rule', matches.stats === true, JSON.stringify(matches));
+  check('ad video segment (adformat=) matches a blocking rule', matches.adSeg === true, JSON.stringify(matches));
+  check('plain video segment does NOT match', matches.plainSeg === false, JSON.stringify(matches));
+  check('ordinary sites do NOT match', matches.normal === false, JSON.stringify(matches));
 }
 
 console.log('\n14) target=_blank external link is tamed');

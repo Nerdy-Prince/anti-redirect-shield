@@ -1,5 +1,5 @@
 /**
- * Comic Guard — guard-core unit tests   (v2)
+ * Comic Guard — guard-core unit tests   (v3)
  * Run: node tests/guard.test.js
  */
 'use strict';
@@ -10,8 +10,8 @@ const C = require('../guard-core.js');
 const BASE = 'https://comic.example.com/chapter/12';
 const strict = {
   enabled: true,
-  strictMode: true,
   allowSameOrigin: true,
+  allowSameSite: true,
   allowlist: [],
   customBlocklist: []
 };
@@ -37,13 +37,27 @@ test('hostMatches supports exact host and subdomains', function () {
   assert.equal(C.hostMatches('notexample.com', 'example.com'), false);
 });
 
-test('classifyTarget allows same-origin navigations', function () {
+test('registrableDomain handles plain, multi-label and platform suffixes', function () {
+  assert.equal(C.registrableDomain('www.example.com'), 'example.com');
+  assert.equal(C.registrableDomain('a.b.example.co.uk'), 'example.co.uk');
+  assert.equal(C.registrableDomain('alice.github.io'), 'alice.github.io');
+  assert.equal(C.registrableDomain('127.0.0.1'), '127.0.0.1');
+});
+
+test('sameSite groups sub-domains but not platform tenants', function () {
+  assert.equal(C.sameSite('www.example.com', 'api.example.com'), true);
+  assert.equal(C.sameSite('example.com', 'example.net'), false);
+  assert.equal(C.sameSite('alice.github.io', 'bob.github.io'), false);
+});
+
+test('classifyTarget allows same-origin and same-site navigations', function () {
   assert.equal(C.classifyTarget('/chapter/13', strict, BASE).action, 'allow');
   assert.equal(C.classifyTarget('https://comic.example.com/page', strict, BASE).action, 'allow');
+  assert.equal(C.classifyTarget('https://cdn.comic.example.com/x', strict, BASE).action, 'allow');
   assert.equal(C.classifyTarget('#section', strict, BASE).action, 'allow');
 });
 
-test('classifyTarget asks for a plain cross-origin navigation', function () {
+test('classifyTarget asks for a plain cross-site navigation', function () {
   const d = C.classifyTarget('https://other-site.example.net/page', strict, BASE);
   assert.equal(d.action, 'ask');
   assert.equal(d.host, 'other-site.example.net');
@@ -53,6 +67,14 @@ test('classifyTarget blocks known ad hosts and redirectors', function () {
   assert.equal(C.classifyTarget('https://track.doubleclick.net/x', strict, BASE).action, 'block');
   assert.equal(C.classifyTarget('https://adf.ly/12345', strict, BASE).action, 'block');
   assert.equal(C.classifyTarget('https://x.propellerads.com/y', strict, BASE).action, 'block');
+});
+
+test('classifyTarget does not treat plain shorteners or big portals as ads', function () {
+  assert.equal(C.classifyTarget('https://t.co/abc', strict, BASE).action, 'ask');
+  assert.equal(C.classifyTarget('https://bit.ly/abc', strict, BASE).action, 'ask');
+  assert.equal(C.classifyTarget('https://yandex.ru/search', strict, BASE).action, 'ask');
+  assert.equal(C.isKnownShortener('bit.ly'), true);
+  assert.equal(C.isKnownAdHost('yandex.ru'), false);
 });
 
 test('classifyTarget blocks the custom blocklist even for same-origin', function () {
@@ -77,10 +99,77 @@ test('classifyTarget allows everything when the master switch is off', function 
   assert.equal(C.classifyTarget('https://track.doubleclick.net/x', { enabled: false }, BASE).action, 'allow');
 });
 
+/* ------------------------- pop-ups ------------------------- */
+
+const GH = 'https://github.com/settings/profile';
+
+test('classifyPopup allows same-origin pop-ups (GitHub profile editor)', function () {
+  const d = C.classifyPopup('https://github.com/settings/profile/picture', strict, GH, { userActivated: true });
+  assert.equal(d.action, 'allow');
+  assert.equal(d.reason, 'same-origin');
+});
+
+test('classifyPopup blocks automatic cross-site pop-ups', function () {
+  const d = C.classifyPopup('https://evil.example.net/pop', strict, GH, { userActivated: false });
+  assert.equal(d.action, 'block');
+  assert.equal(d.reason, 'auto-popup');
+});
+
+test('classifyPopup blocks ad-network pop-ups even on a real gesture', function () {
+  const d = C.classifyPopup('https://x.doubleclick.net/pop', strict, GH, { userActivated: true });
+  assert.equal(d.action, 'block');
+  assert.equal(d.reason, 'known-ad');
+});
+
+test('classifyPopup allows a gesture-driven cross-site window by default', function () {
+  const d = C.classifyPopup('https://share.example.net/window', strict, GH, { userActivated: true });
+  assert.equal(d.action, 'allow');
+  assert.equal(d.reason, 'user-gesture');
+});
+
+test('classifyPopup respects strict "allowlisted domains only" mode', function () {
+  const cfg = Object.assign({}, strict, { allowWhitelistedPopups: true, allowlist: ['share.example.net'] });
+  assert.equal(C.classifyPopup('https://share.example.net/w', cfg, GH, { userActivated: true }).action, 'allow');
+  assert.equal(C.classifyPopup('https://other.example.net/w', cfg, GH, { userActivated: true }).action, 'block');
+});
+
+test('classifyPopup allows auth providers and blanks on a gesture', function () {
+  assert.equal(C.classifyPopup('https://accounts.google.com/o/oauth', strict, GH, { userActivated: false }).action, 'allow');
+  assert.equal(C.classifyPopup('about:blank', strict, GH, { userActivated: false }).action, 'block');
+  assert.equal(C.classifyPopup('about:blank', strict, GH, { userActivated: true }).action, 'allow');
+});
+
+/* ------------------------- navigation guard ------------------------- */
+
+test('classifyNavigation in "ad" mode only blocks ad hosts', function () {
+  const cfg = Object.assign({}, strict, { navGuardMode: 'ad', guardNavigation: true });
+  assert.equal(C.classifyNavigation({ fromUrl: 'https://a.com/x', toUrl: 'https://b.com/y', transitionType: 'link' }, cfg).action, 'allow');
+  assert.equal(C.classifyNavigation({ fromUrl: 'https://a.com/x', toUrl: 'https://x.doubleclick.net/a' }, cfg).action, 'block');
+});
+
+test('classifyNavigation in strict mode blocks a silent cross-site hop', function () {
+  const cfg = Object.assign({}, strict, { navGuardMode: 'all', guardNavigation: true });
+  const d = C.classifyNavigation({ fromUrl: 'https://a.com/x', toUrl: 'https://b.com/y', transitionType: 'link' }, cfg);
+  assert.equal(d.action, 'block');
+  assert.equal(d.reason, 'strict-redirect');
+});
+
+test('classifyNavigation strict mode spares trusted navigation', function () {
+  const cfg = Object.assign({}, strict, { navGuardMode: 'all', guardNavigation: true });
+  assert.equal(C.classifyNavigation({ fromUrl: 'https://a.com/x', toUrl: 'https://b.com/y', transitionType: 'typed' }, cfg).action, 'allow');
+  assert.equal(C.classifyNavigation({ fromUrl: 'https://a.com/x', toUrl: 'https://b.com/y', transitionQualifiers: ['forward_back'] }, cfg).action, 'allow');
+  assert.equal(C.classifyNavigation({ fromUrl: 'https://a.example.com/x', toUrl: 'https://b.example.com/y' }, cfg).action, 'allow');
+  assert.equal(C.classifyNavigation({ fromUrl: 'https://a.com/x', toUrl: 'https://b.com/y', approved: true }, cfg).action, 'allow');
+  assert.equal(C.classifyNavigation({ fromUrl: 'https://a.com/x', toUrl: 'https://b.com/y', gestureAgeMs: 120 }, cfg).action, 'allow');
+  assert.equal(C.classifyNavigation({ fromUrl: '', toUrl: 'https://b.com/y' }, cfg).action, 'allow');
+});
+
+/* ------------------------- redirect unwrapping ------------------------- */
+
 test('decodeRedirect unwraps nested redirect parameters', function () {
   const url = 'https://gate.example.com/go?url=' + encodeURIComponent('https://ads.example.net/pop');
   assert.equal(C.decodeRedirect(url, BASE), 'https://ads.example.net/pop');
-  const deep = 'https://adf.ly/abc?u=' + encodeURIComponent('https://b.example/?r=' + encodeURIComponent('https://comic.example.com/final'));
+  const deep = 'https://adf.ly/abc?u=' + encodeURIComponent('https://b.example/go?r=' + encodeURIComponent('https://comic.example.com/final'));
   assert.equal(C.decodeRedirect(deep, BASE), 'https://comic.example.com/final');
 });
 
@@ -90,7 +179,14 @@ test('decodeRedirect does not mangle normal links', function () {
   assert.equal(C.decodeRedirect('https://comic.example.com/normal', BASE), null);
 });
 
-test('decodeRedirect unwraps a strong key even on an unknown host', function () {
+test('decodeRedirect never rewrites an OAuth redirect_uri', function () {
+  const oauth = 'https://accounts.google.com/o/oauth2/auth?redirect_uri=' + encodeURIComponent('https://app.example.com/callback');
+  assert.equal(C.decodeRedirect(oauth, BASE), null);
+  const github = 'https://github.com/login/oauth/authorize?redirect_uri=' + encodeURIComponent('https://app.example.com/cb');
+  assert.equal(C.decodeRedirect(github, BASE), null);
+});
+
+test('decodeRedirect unwraps a known redirect path on an unknown host', function () {
   const url = 'https://some-landing.test/out?redirect_uri=' + encodeURIComponent('https://target.example.org/x');
   assert.equal(C.decodeRedirect(url, BASE), 'https://target.example.org/x');
 });
@@ -100,14 +196,6 @@ test('sanitizeHref rewrites safe wrappers and rejects unsafe ones', function () 
   assert.equal(C.sanitizeHref(safe, strict, BASE), 'https://comic.example.com/next');
   const unsafe = 'https://adf.ly/?url=' + encodeURIComponent('https://ads.example.net/pop');
   assert.equal(C.sanitizeHref(unsafe, strict, BASE), null);
-});
-
-test('isPopupAllowed blocks by default and needs an allowlist when opted in', function () {
-  assert.equal(C.isPopupAllowed('https://comic.example.com/pop', strict, BASE), false);
-  const optIn = Object.assign({}, strict, { allowWhitelistedPopups: true, allowlist: ['comic.example.com'] });
-  assert.equal(C.isPopupAllowed('https://comic.example.com/pop', optIn, BASE), true);
-  assert.equal(C.isPopupAllowed('https://ads.example.net/pop', optIn, BASE), false);
-  assert.equal(C.isPopupAllowed('https://accounts.google.com/o/oauth', optIn, BASE), true);
 });
 
 test('needsPrompt is true only for the ask action', function () {

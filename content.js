@@ -34,6 +34,7 @@
     cosmetics: true,
     guardNavigation: true,
     allowSameOrigin: true,
+    allowSameSite: true,
     allowlist: [],
     customBlocklist: [],
     countdownSeconds: 12
@@ -346,20 +347,51 @@
     } catch (e) { return false; }
   }
 
+  /** Combined alpha of an element's painted background (colour alpha × opacity). */
+  function overlayTintAlpha(cs) {
+    let alpha = 1;
+    const bg = cs.backgroundColor || '';
+    const m = bg.match(/rgba?\(([^)]+)\)/i);
+    if (m) {
+      const parts = m[1].split(',').map(function (s) { return s.trim(); });
+      if (parts.length === 4) {
+        const a = parseFloat(parts[3]);
+        if (!isNaN(a)) alpha = a;
+      }
+    }
+    const op = parseFloat(cs.opacity);
+    if (!isNaN(op)) alpha *= op;
+    return alpha;
+  }
+
   function looksLikeAdOverlay(node) {
     try {
+      // Never touch a real dialog / modal container — that is where legitimate
+      // flows such as GitHub's profile editor live.
+      if (node.closest && node.closest('dialog[open], [role="dialog"], [aria-modal="true"]')) return false;
+
       const r = node.getBoundingClientRect();
       if (!r || r.width < 12 || r.height < 12) return false;
       const coverage = (r.width * r.height) / Math.max(1, window.innerWidth * window.innerHeight);
-      if (coverage < 0.4) return false;
+      if (coverage < 0.5) return false;
+
       const cs = getComputedStyle(node);
       if (cs.position !== 'fixed' && cs.position !== 'absolute') return false;
+      if (cs.visibility === 'hidden' || cs.display === 'none' || cs.pointerEvents === 'none') return false;
       const z = parseInt(cs.zIndex, 10);
-      if (!(z >= 100)) return false;
-      const sig = ((node.className || '') + ' ' + (node.id || '') + ' ' + (node.getAttribute && (node.getAttribute('data-role') || '') || '')).toLowerCase();
-      if (/(ad|ads|adsbygoogle|advert|popup|pop-up|overlay|sponsor|promo|banner|interstitial|modal|download|redirect|outbrain|taboola|propeller)/.test(String(sig))) return true;
-      const onclick = (node.getAttribute && (node.getAttribute('onclick') || '')) || '';
-      if (/location|window\.open|href/i.test(onclick)) return true;
+      if (!(z >= 1000)) return false;
+
+      const inline = (node.getAttribute && (
+        node.getAttribute('onclick') ||
+        node.getAttribute('onmousedown') ||
+        node.getAttribute('onpointerdown') ||
+        node.getAttribute('onmouseup'))) || '';
+      if (/location|window\.open|\.href|assign|replace|redirect/i.test(inline)) return true;
+
+      // A dead-transparent full-screen layer with no tint is the classic
+      // clickjacking skin over an ad — a real modal backdrop is tinted.
+      if (overlayTintAlpha(cs) < 0.12) return true;
+
       return false;
     } catch (e) { return false; }
   }
@@ -482,28 +514,67 @@
    * Cosmetic cleanup
    * ------------------------------------------------------------------ */
   const AD_SELECTOR = [
+    // Network iframes
     'iframe[src*="doubleclick"]', 'iframe[src*="googlesyndication"]',
     'iframe[src*="adservice.google"]', 'iframe[src*="adnxs.com"]',
-    'iframe[src*="adsystem"]', 'iframe[id^="google_ads_iframe"]',
-    '[class*="adsbygoogle"]', '[id*="adsbygoogle"]', 'ins.adsbygoogle',
-    '[id^="div-gpt-ad"]', '[class*="ad-slot"]', '[class*="ad-container"]',
-    '[class*="ad-overlay"]', '[id*="ad-overlay"]',
-    '[class*="popup-overlay"]', '[id*="popup-overlay"]',
-    '[class*="ad-modal"]', '[id*="ad-modal"]', '[class*="interstitial"]',
-    '[class*="sponsored-content"]', '[id*="taboola"]', '[class*="taboola"]',
-    '[id*="outbrain"]', '[class*="outbrain"]'
+    'iframe[src*="adsystem"]', 'iframe[src*="amazon-adsystem"]',
+    'iframe[src$="/pagead/"]', 'iframe[id^="google_ads_iframe"]',
+    'iframe[id^="aswift"]', 'iframe[name^="aswift"]',
+    // Google AdSense / GPT slots
+    'ins.adsbygoogle', '[class*="adsbygoogle"]', '[id*="adsbygoogle"]',
+    '[id^="div-gpt-ad"]', '[data-ad-slot]', '[data-ad-client]',
+    // Generic clearly-ad containers (ad-specific, never "modal"/"container")
+    '[class*="ad-slot"]', '[id*="ad-slot"]', '[class*="ad-unit"]',
+    '[class*="ad-placement"]', '[data-ad-position]',
+    '[class*="advertisement"]', '[id*="advertisement"]',
+    '[class*="sponsored-content"]', '[id*="sponsored-content"]',
+    // Native ad widgets
+    '[id^="taboola"]', '[class*="taboola"]', '[id*="outbrain"]',
+    '[class*="outbrain"]', '[id^="mgid"]', '[class*="mgid"]',
+    '[id*="revcontent"]', '[class*="revcontent"]', '[id*="dtscout"]'
+  ].join(',');
+
+  const YT_AD_SELECTOR = [
+    '.ytp-ad-overlay-container', '.ytp-ad-overlay-slot', '.ytp-ad-module',
+    '.ytp-ad-progress-list', '#player-ads',
+    'ytd-promoted-sparkles-web-renderer', 'ytd-promoted-video-renderer',
+    'ytd-display-ad-renderer', 'ytd-ad-slot-renderer',
+    'ytd-in-feed-ad-layout-renderer', 'ytd-banner-promo-renderer',
+    '#masthead-ad', 'ytd-statement-banner-renderer', 'ytd-brand-video-shelf-renderer'
+  ].join(',');
+
+  const YT_SKIP_SELECTOR = [
+    'button.ytp-skip-ad-button', '.ytp-skip-ad-button',
+    '.ytp-ad-skip-button', '.ytp-ad-skip-button-modern'
   ].join(',');
 
   let cosmeticTimer = 0;
-  function cleanAds() {
-    if (cfg.enabled === false || cfg.cosmetics === false) return;
+
+  function removeAll(selector) {
     try {
-      const nodes = document.querySelectorAll(AD_SELECTOR);
+      const nodes = document.querySelectorAll(selector);
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
         if (n && n.parentNode) n.remove();
       }
-    } catch (e) {}
+    } catch (e) { /* invalid / detached */ }
+  }
+
+  function cleanYouTubeAds() {
+    let host = '';
+    try { host = location.hostname.toLowerCase(); } catch (e) { return; }
+    if (!/(^|\.)youtube\.com$/.test(host)) return;
+    removeAll(YT_AD_SELECTOR);
+    try {
+      const skip = document.querySelector(YT_SKIP_SELECTOR);
+      if (skip && !skip.disabled) skip.click();
+    } catch (e) { /* ignore */ }
+  }
+
+  function cleanAds() {
+    if (cfg.enabled === false || cfg.cosmetics === false) return;
+    removeAll(AD_SELECTOR);
+    cleanYouTubeAds();
   }
 
   try {
